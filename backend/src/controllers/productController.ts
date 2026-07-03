@@ -1,31 +1,90 @@
 import { Request, Response } from 'express'
 import { db } from '../database/connection'
 
-// GET /produtos (aceitar ?q= para busca por nome, ex: whereILike igual ao exemplo de /users)
 export const getProducts = async (req: Request, res: Response) => {
-    // TODO: buscar todos os produtos na tabela `produtos`
-    // Dica: usar req.query.q para filtrar por nome (whereILike)
+    try {
+        const { q } = req.query
+        let query = db('produtos')
+
+        if (q) {
+            query = query.whereILike('nome', `%${q}%`)
+        }
+
+        const produtos = await query
+        res.status(200).json(produtos)
+    } catch (error) {
+        res.status(500).json({ error: 'Erro ao buscar produtos' })
+    }
 }
 
-// GET /produtos/:id
 export const getProductById = async (req: Request, res: Response) => {
-    // TODO: buscar um produto pelo id (req.params.id)
-    // Se não encontrar, retornar 404
+    try {
+        const { id } = req.params
+        const produto = await db('produtos').where('id', id).first()
+
+        if (!produto) {
+            return res.status(404).json({ error: 'Produto não encontrado' })
+        }
+
+        res.status(200).json(produto)
+    } catch (error) {
+        res.status(500).json({ error: 'Erro ao buscar produto' })
+    }
 }
 
-// POST /produtos
 export const createProduct = async (req: Request, res: Response) => {
-    // TODO: inserir um novo produto (req.body: nome, descricao, preco, quantidade)
+    try {
+        const { nome, descricao, preco, quantidade } = req.body
+
+        const [id] = await db('produtos').insert({
+            nome,
+            descricao,
+            preco,
+            quantidade
+        })
+
+        res.status(201).json({ id, nome, descricao, preco, quantidade })
+    } catch (error) {
+        res.status(500).json({ error: 'Erro ao criar produto' })
+    }
 }
 
-// PUT /produtos/:id
 export const updateProduct = async (req: Request, res: Response) => {
-    // TODO: atualizar um produto existente (req.params.id + req.body)
-    // Se não encontrar, retornar 404
+    try {
+        const { id } = req.params
+        const { nome, descricao, preco, quantidade } = req.body
+
+        const produto = await db('produtos').where('id', id).first()
+        if (!produto) {
+            return res.status(404).json({ error: 'Produto não encontrado' })
+        }
+
+        await db('produtos').where('id', id).update({
+            nome,
+            descricao,
+            preco,
+            quantidade
+        })
+
+        res.status(200).json({ id, nome, descricao, preco, quantidade })
+    } catch (error) {
+        res.status(500).json({ error: 'Erro ao atualizar produto' })
+    }
 }
 
-// DELETE /produtos/:id
 export const deleteProduct = async (req: Request, res: Response) => {
-    // TODO: remover um produto pelo id (req.params.id)
-    // Se não encontrar, retornar 404
+    try {
+        const { id } = req.params
+
+        const produto = await db('produtos').where('id', id).first()
+        if (!produto) {
+            return res.status(404).json({ error: 'Produto não encontrado' })
+        }
+
+        await db('produtos').where('id', id).delete()
+
+        res.status(200).json({ message: 'Produto deletado com sucesso' })
+    } catch (error) {
+        res.status(500).json({ error: 'Erro ao deletar produto' })
+    }
 }
